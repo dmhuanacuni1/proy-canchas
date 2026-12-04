@@ -352,6 +352,22 @@ const AnaliticaPage = () => {
       );
     }
 
+    if (p.nombre === "id_cancha") {
+      return (
+        <div className="form-group" key={p.nombre}>
+          <label>{p.etiqueta}</label>
+          <select value={String(v ?? "")} onChange={(e) => setParam(p.nombre, e.target.value)}>
+            <option value="">Todas</option>
+            {canchas.map((c) => (
+              <option key={c.id_cancha} value={c.id_cancha}>
+                {c.nombre_cancha}
+              </option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+
     if (p.tipo === "lista" && p.opciones?.length) {
       const lista = (v as string[]) || [];
       return (
@@ -386,22 +402,6 @@ const AnaliticaPage = () => {
               );
             })}
           </div>
-        </div>
-      );
-    }
-
-    if (p.nombre === "id_cancha") {
-      return (
-        <div className="form-group" key={p.nombre}>
-          <label>{p.etiqueta}</label>
-          <select value={String(v ?? "")} onChange={(e) => setParam(p.nombre, e.target.value)}>
-            <option value="">Todas</option>
-            {canchas.map((c) => (
-              <option key={c.id_cancha} value={c.id_cancha}>
-                {c.nombre_cancha}
-              </option>
-            ))}
-          </select>
         </div>
       );
     }

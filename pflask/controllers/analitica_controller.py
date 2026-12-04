@@ -30,22 +30,72 @@ def _id_administrador_actual():
 # =====================================================================
 # CATÁLOGO
 # =====================================================================
+# Descriptor de cada filtro: nombre, etiqueta legible, tipo de control y, si
+# aplica, de dónde salen las opciones. El frontend pinta los parámetros a partir
+# de esta descripción, así que debe llegar como objetos, no como nombres sueltos.
+CATALOGO_PARAMETROS = {
+    "id_cancha": {"etiqueta": "Cancha", "tipo": "lista", "opciones": "canchas"},
+    "id_cliente": {"etiqueta": "ID de cliente", "tipo": "numero"},
+    "estado": {"etiqueta": "Estado de reserva", "tipo": "lista", "opciones": "estados"},
+    "metodo_pago": {"etiqueta": "Método de pago", "tipo": "lista", "opciones": "metodos"},
+    "solo_disponibles": {"etiqueta": "Solo canchas disponibles", "tipo": "booleano"},
+    "solo_con_reservas": {"etiqueta": "Solo clientes con reservas", "tipo": "booleano"},
+}
+
+# Qué filtros acepta cada tipo de análisis, en el orden en que se pintan.
+PARAMETROS_POR_TIPO = {
+    "reservas": ["id_cancha", "id_cliente", "estado"],
+    "pagos": ["metodo_pago", "id_cancha"],
+    "canchas": ["solo_disponibles"],
+    "clientes": ["solo_con_reservas"],
+}
+
+# Texto corto que explica qué mide cada tipo (el frontend lo muestra como ayuda).
+DESCRIPCION_TIPO = {
+    "reservas": "Demanda por horario, tasas de cancelación/expiración y actividad por cancha.",
+    "pagos": "Ingresos brutos y netos, devoluciones, ticket promedio y método más usado.",
+    "canchas": "Ocupación sobre las horas disponibles y canchas más y menos usadas.",
+    "clientes": "Frecuencia de reservas, gasto total y concentración del top 5.",
+}
+
+
+def _descriptor(nombre, opciones):
+    """Convierte el nombre de un filtro en el objeto que espera el frontend."""
+    base = dict(CATALOGO_PARAMETROS.get(nombre, {"etiqueta": nombre, "tipo": "texto"}))
+    fuente = base.pop("opciones", None)
+    if fuente:
+        base["opciones"] = opciones.get(fuente, [])
+    return {"nombre": nombre, **base}
+
+
+def _opciones_cancha():
+    from models.cancha import Cancha
+
+    return [
+        {"valor": str(c.id_cancha), "etiqueta": c.nombre_cancha}
+        for c in Cancha.query.order_by(Cancha.nombre_cancha).all()
+    ]
+
+
 @analitica_bp.get("/tipos")
 @require_auth(roles=["administrador"])
 def listar_tipos():
     """Qué tipos de análisis se pueden generar y qué filtros acepta cada uno."""
-    parametros = {
-        "reservas": ["id_cancha", "id_cliente", "estado"],
-        "pagos": ["metodo_pago", "id_cancha"],
-        "canchas": ["solo_disponibles"],
-        "clientes": ["solo_con_reservas"],
+    opciones = {
+        "canchas": _opciones_cancha(),
+        "estados": [{"valor": e, "etiqueta": e.capitalize()} for e in ESTADOS_RESERVA],
+        "metodos": [{"valor": m, "etiqueta": m.capitalize()} for m in METODOS_PAGO],
     }
     return jsonify({
         "tipos": [
             {
                 "valor": t,
                 "etiqueta": analitica_service.ETIQUETA_TIPO[t],
-                "parametros": parametros[t],
+                "descripcion": DESCRIPCION_TIPO[t],
+                "parametros": [
+                    _descriptor(nombre, opciones)
+                    for nombre in PARAMETROS_POR_TIPO[t]
+                ],
             }
             for t in analitica_service.TIPOS_ANALISIS
         ],
