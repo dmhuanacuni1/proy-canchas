@@ -248,6 +248,16 @@ ALTER SEQUENCE public.evento_id_evento_seq OWNED BY public.evento.id_evento;
 
 
 --
+-- Name: evento_cancha; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.evento_cancha (
+    id_evento integer NOT NULL,
+    id_cancha integer NOT NULL
+);
+
+
+--
 -- Name: pago; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -565,6 +575,14 @@ ALTER TABLE ONLY public.evento
 
 
 --
+-- Name: evento_cancha evento_cancha_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.evento_cancha
+    ADD CONSTRAINT evento_cancha_pkey PRIMARY KEY (id_evento, id_cancha);
+
+
+--
 -- Name: pago pago_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -741,6 +759,22 @@ ALTER TABLE ONLY public.empleado
 
 ALTER TABLE ONLY public.evento
     ADD CONSTRAINT evento_id_cancha_fkey FOREIGN KEY (id_cancha) REFERENCES public.cancha(id_cancha) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: evento_cancha evento_cancha_id_evento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.evento_cancha
+    ADD CONSTRAINT evento_cancha_id_evento_fkey FOREIGN KEY (id_evento) REFERENCES public.evento(id_evento) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: evento_cancha evento_cancha_id_cancha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.evento_cancha
+    ADD CONSTRAINT evento_cancha_id_cancha_fkey FOREIGN KEY (id_cancha) REFERENCES public.cancha(id_cancha) ON UPDATE CASCADE ON DELETE RESTRICT;
 
 
 --

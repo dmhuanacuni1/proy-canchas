@@ -26,10 +26,32 @@ def _usuario_actual():
 
 @eventos_bp.route("", methods=["GET"])
 def get_eventos():
-    """Listado de eventos. Soporta filtro opcional ?tipo=..."""
+    """Listado de eventos.
+
+    - Sin autenticación: solo eventos públicos ('Servicio Social') vigentes.
+    - Clientes: todos los tipos de eventos vigentes (excluye finalizados).
+    - Administrador y empleado: historial completo para el panel de gestión.
+    """
     try:
+        usuario = _usuario_actual()
+        es_gestion = usuario is not None and usuario.rol in ("administrador", "empleado")
+
+        if usuario is None:
+            eventos = EventosService.get_all_eventos(
+                tipo=TIPO_EVENTO_PUBLICO, solo_vigentes=True
+            )
+            return jsonify([e.to_dict() for e in eventos]), 200
+
         tipo = request.args.get("tipo")
-        eventos = EventosService.get_all_eventos(tipo=tipo)
+        if tipo and tipo not in TIPOS_EVENTO_VALIDOS:
+            return jsonify({
+                "error": "El filtro 'tipo' no es válido.",
+                "detalles": [f"Valores permitidos: {', '.join(TIPOS_EVENTO_VALIDOS)}."],
+            }), 400
+
+        eventos = EventosService.get_all_eventos(
+            tipo=tipo, solo_vigentes=not es_gestion
+        )
         return jsonify([e.to_dict() for e in eventos]), 200
     except Exception as ex:
         return jsonify({"error": "Error al consultar los eventos", "detalle": str(ex)}), 500
@@ -131,6 +153,10 @@ def get_evento(id_evento):
         evento = EventosService.get_evento_by_id(id_evento)
         if not evento:
             return jsonify({"error": "Evento no encontrado"}), 404
+        if _usuario_actual() is None and evento.tipo_evento != TIPO_EVENTO_PUBLICO:
+            return jsonify({
+                "error": "Este evento requiere autenticación. Inicia sesión para verlo."
+            }), 401
         return jsonify(evento.to_dict()), 200
     except Exception as ex:
         return jsonify({"error": "Error al consultar el evento", "detalle": str(ex)}), 500
